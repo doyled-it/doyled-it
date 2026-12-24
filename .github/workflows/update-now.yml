@@ -21,13 +21,21 @@ jobs:
 
       - run: npm ci
 
+      # Exits non-zero when every source fails or Apple rejects the user token,
+      # so a stale card shows up as a red run instead of a silent success.
       - name: Refresh NOW cards
+        id: refresh
         env:
-          LASTFM_API_KEY: ${{ secrets.LASTFM_API_KEY }}
-          LASTFM_USER:    ${{ secrets.LASTFM_USER }}
+          APPLE_MUSIC_KEY_ID:      ${{ secrets.APPLE_MUSIC_KEY_ID }}
+          APPLE_MUSIC_TEAM_ID:     ${{ secrets.APPLE_MUSIC_TEAM_ID }}
+          APPLE_MUSIC_PRIVATE_KEY: ${{ secrets.APPLE_MUSIC_PRIVATE_KEY }}
+          APPLE_MUSIC_USER_TOKEN:  ${{ secrets.APPLE_MUSIC_USER_TOKEN }}
         run: node scripts/update-now.mjs
 
+      # Runs even when the refresh step failed, so the cards that did refresh
+      # (for example the writing card) are still committed. The job stays red.
       - name: Commit if changed
+        if: ${{ !cancelled() }}
         run: |
           git config user.name  'doyle-bot'
           git config user.email 'bot@doyled-it.com'

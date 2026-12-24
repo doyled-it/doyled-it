@@ -28,3 +28,23 @@ test("latestPosts handles empty feed", () => {
   assert.deepEqual(latestPosts({ items: [] }, 2), []);
   assert.deepEqual(latestPosts({}, 2), []);
 });
+
+import { fetchFeed } from "../scripts/feed.mjs";
+
+test("fetchFeed sends a browser-like user agent and an accept header", async () => {
+  let seen;
+  const fetcher = async (url, init) => {
+    seen = { url, init };
+    return { ok: true, status: 200, text: async () => "<rss version=\"2.0\"><channel><title>t</title></channel></rss>" };
+  };
+  await fetchFeed("https://example.test/feed.xml", { fetcher });
+  const ua = seen.init.headers["User-Agent"];
+  assert.match(ua, /^Mozilla\/5\.0 /, "browser-like prefix");
+  assert.match(ua, /doyled-it-profile/, "identifies the bot");
+  assert.match(seen.init.headers.Accept, /xml/);
+});
+
+test("fetchFeed throws with the status on a non-ok response", async () => {
+  const fetcher = async () => ({ ok: false, status: 403, text: async () => "" });
+  await assert.rejects(fetchFeed("https://example.test/feed.xml", { fetcher }), /feed fetch: 403/);
+});
