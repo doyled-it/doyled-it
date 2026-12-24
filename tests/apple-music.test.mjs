@@ -81,6 +81,7 @@ test("fetchRecentTrack calls the recent tracks endpoint with both tokens and ret
   const u = new URL(calls[0].url);
   assert.equal(u.origin + u.pathname, "https://api.music.apple.com/v1/me/recent/played/tracks");
   assert.equal(u.searchParams.get("limit"), "1");
+  assert.equal(u.searchParams.get("types"), "songs,library-songs", "library-only plays count too");
   assert.equal(calls[0].init.headers.Authorization, "Bearer DEV");
   assert.equal(calls[0].init.headers["Music-User-Token"], "USER");
 });
@@ -94,7 +95,7 @@ test("fetchHeavyRotation returns the first resource with its artist when it has 
   const calls = [];
   const body = { data: [{ type: "albums", attributes: { name: "Saturn Returns", artistName: "Boygenius" } }] };
   const out = await fetchHeavyRotation({ developerToken: "D", userToken: "U", fetcher: fakeFetch(200, body, calls) });
-  assert.deepEqual(out, { name: "Saturn Returns", artist: "Boygenius", kind: "album" });
+  assert.deepEqual(out, { name: "Saturn Returns", artist: "Boygenius" });
   assert.equal(new URL(calls[0].url).pathname, "/v1/me/history/heavy-rotation");
 });
 
@@ -102,7 +103,7 @@ test("fetchHeavyRotation handles a playlist with no artist and an empty list", a
   const pl = { data: [{ type: "playlists", attributes: { name: "Morning" } }] };
   assert.deepEqual(
     await fetchHeavyRotation({ developerToken: "D", userToken: "U", fetcher: fakeFetch(200, pl) }),
-    { name: "Morning", artist: null, kind: "playlist" },
+    { name: "Morning", artist: null },
   );
   assert.equal(await fetchHeavyRotation({ developerToken: "D", userToken: "U", fetcher: fakeFetch(200, { data: [] }) }), null);
 });

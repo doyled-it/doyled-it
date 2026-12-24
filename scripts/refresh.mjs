@@ -31,8 +31,9 @@ function readJson(file) {
  * Refresh the now cards. Returns { exitCode }. Logs only status text and error
  * messages from our own modules; secrets and tokens are never interpolated.
  *
- * Exit 1 when: a secret is missing, the key cannot be parsed, every source failed,
- * or Apple rejected the credentials (the owner must sign in again).
+ * Exit 1 when: a secret is missing, the key cannot be parsed, or any source failed
+ * (including Apple rejecting the credentials, where the owner must sign in again).
+ * Sources that did succeed are still written first.
  */
 export async function refresh({ env, fetcher = fetch, now = new Date(), rootDir, log = console }) {
   const missing = REQUIRED_ENV.filter((name) => !env[name]);
@@ -71,23 +72,23 @@ export async function refresh({ env, fetcher = fetch, now = new Date(), rootDir,
     return { exitCode: 1 };
   }
 
+  // Any failed source turns the run red, so a card that stops updating is never silent.
   let exitCode = 0;
-  const musicResults = [recentResult, heavyResult];
-  const authError = musicResults.find((r) => r.status === "rejected" && r.reason instanceof AppleMusicAuthError);
-  if (authError) {
-    log.error(`error: ${authError.reason.message}`);
+  const labels = [["feed", feedResult], ["apple music recent", recentResult], ["apple music heavy rotation", heavyResult]];
+  const authError = [recentResult, heavyResult].find((r) => r.status === "rejected" && r.reason instanceof AppleMusicAuthError);
+  if (authError) log.error(`error: ${authError.reason.message}`);
+  for (const [label, r] of labels) {
+    if (r.status !== "rejected") continue;
     exitCode = 1;
-  }
-  for (const [label, r] of [["feed", feedResult], ["apple music recent", recentResult], ["apple music heavy rotation", heavyResult]]) {
-    if (r.status === "rejected" && !(r.reason instanceof AppleMusicAuthError)) {
-      log.error(`warning: ${label} failed: ${r.reason?.message}`);
+    if (!(r.reason instanceof AppleMusicAuthError)) {
+      log.error(`error: ${label} failed: ${r.reason?.message}`);
     }
   }
 
   const previous = readJson(dataPath) ?? {};
   mkdirSync(path.dirname(dataPath), { recursive: true });
 
-  // A failed source keeps the previous card instead of showing a false empty state.
+  // A failed source keeps its previous value instead of showing a false empty state.
   let posts = previous.posts ?? [];
   if (feedResult.status === "fulfilled") {
     posts = latestPosts(feedResult.value, 2);
@@ -96,9 +97,9 @@ export async function refresh({ env, fetcher = fetch, now = new Date(), rootDir,
 
   let listen = previous.listen ?? null;
   let heavyRotation = previous.heavyRotation ?? null;
-  if (musicResults.some((r) => r.status === "fulfilled")) {
-    listen = recentResult.status === "fulfilled" ? recentResult.value : null;
-    heavyRotation = heavyResult.status === "fulfilled" ? heavyResult.value : null;
+  if (recentResult.status === "fulfilled") listen = recentResult.value;
+  if (heavyResult.status === "fulfilled") heavyRotation = heavyResult.value;
+  if (recentResult.status === "fulfilled" || heavyResult.status === "fulfilled") {
     writeFileSync(listeningPath, renderNowListeningSvg({ listen, heavyRotation, now }) + "\n", "utf8");
   }
 

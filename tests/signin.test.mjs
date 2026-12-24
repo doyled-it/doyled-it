@@ -84,3 +84,14 @@ test("the page source has no secrets and no token logging", () => {
   assert.doesNotMatch(html, /console\.(log|info|debug)/);
   assert.doesNotMatch(html, /localStorage|sessionStorage/);
 });
+
+test("an unreadable key file logs the error code, not the file path", async () => {
+  const dir = mkdtempSync(path.join(tmpdir(), "signin-"));
+  // A directory where a file is expected gives EISDIR.
+  await withServer({ APPLE_MUSIC_KEY_ID: "K", APPLE_MUSIC_TEAM_ID: "T", APPLE_MUSIC_KEY_PATH: dir }, async (port, logs) => {
+    const res = await fetch(`http://127.0.0.1:${port}/token`);
+    assert.equal(res.status, 500);
+    assert.equal(logs.join("\n").includes(dir), false);
+    assert.match(logs.join("\n"), /EISDIR/);
+  });
+});

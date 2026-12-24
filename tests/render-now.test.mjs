@@ -31,7 +31,7 @@ test("renderNowWritingSvg empty state", () => {
 test("renderNowListeningSvg renders last played track and heavy rotation", () => {
   const svg = renderNowListeningSvg({
     listen: { artist: "Phoebe Bridgers", track: "Punisher" },
-    heavyRotation: { name: "Saturn Returns", artist: "Boygenius", kind: "album" },
+    heavyRotation: { name: "Saturn Returns", artist: "Boygenius" },
     now: NOW,
   });
   assert.match(svg, /▸ now listening/);
@@ -50,7 +50,7 @@ test("renderNowListeningSvg renders last played track and heavy rotation", () =>
 test("renderNowListeningSvg heavy rotation without an artist (playlist)", () => {
   const svg = renderNowListeningSvg({
     listen: null,
-    heavyRotation: { name: "Morning", artist: null, kind: "playlist" },
+    heavyRotation: { name: "Morning", artist: null },
     now: NOW,
   });
   assert.match(svg, /Morning/);
@@ -72,4 +72,11 @@ test("renderNowListeningSvg empty state", () => {
   const svg = renderNowListeningSvg({ listen: null, heavyRotation: null, now: NOW });
   assert.match(svg, /no recent listens/i);
   assert.match(svg, /↗ \/music/);
+});
+
+test("renderNowListeningSvg clipping never splits a surrogate pair", () => {
+  const track = "a".repeat(22) + "😀😀😀";
+  const svg = renderNowListeningSvg({ listen: { artist: "X", track }, heavyRotation: null, now: NOW });
+  assert.doesNotMatch(svg, /[\uD800-\uDBFF](?![\uDC00-\uDFFF])/, "no lone high surrogate");
+  assert.doesNotMatch(svg, /(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/, "no lone low surrogate");
 });

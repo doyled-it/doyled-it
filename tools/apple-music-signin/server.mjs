@@ -40,7 +40,7 @@ export async function startSigninServer({ env, port = 8787, log = console.log })
         res.writeHead(200, { "Content-Type": "application/json", "Cache-Control": "no-store" });
         res.end(JSON.stringify({ developerToken }));
       } catch (err) {
-        log(`token error: ${err.code === "ENOENT" ? "key file not found at APPLE_MUSIC_KEY_PATH" : err.message}`);
+        log(`token error: ${err.code === "ENOENT" ? "key file not found at APPLE_MUSIC_KEY_PATH" : err.code ?? err.message}`);
         res.writeHead(500, { "Content-Type": "application/json" });
         res.end(JSON.stringify({ error: "could not mint a developer token; see the terminal" }));
       }

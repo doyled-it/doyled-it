@@ -72,8 +72,8 @@ export function renderNowWritingSvg({ posts, now }) {
 
 /** Shorten text so a line fits the 418px card at 13px monospace (about 50 characters). */
 function clip(text, max) {
-  const t = String(text);
-  return t.length > max ? `${t.slice(0, max - 1)}…` : t;
+  const chars = [...String(text)]; // code points, so an emoji is never cut in half
+  return chars.length > max ? `${chars.slice(0, max - 1).join("")}…` : chars.join("");
 }
 
 /**
@@ -81,7 +81,7 @@ function clip(text, max) {
  *
  * Arguments:
  *   listen: Last played song { artist, track } or null. Apple Music gives no play time.
- *   heavyRotation: First item in heavy rotation { name, artist|null, kind } or null.
+ *   heavyRotation: First item in heavy rotation { name, artist|null } or null.
  *   now: Date representing the current moment.
  *
  * Returns:

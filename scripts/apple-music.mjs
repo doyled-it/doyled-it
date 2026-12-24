@@ -74,13 +74,13 @@ async function getJson(path, { developerToken, userToken, fetcher }) {
 
 /** Newest played song: { artist, track } or null. Apple does not return a play time. */
 export async function fetchRecentTrack({ developerToken, userToken, fetcher = fetch }) {
-  const body = await getJson("/v1/me/recent/played/tracks?limit=1&types=songs", { developerToken, userToken, fetcher });
+  const body = await getJson("/v1/me/recent/played/tracks?limit=1&types=songs,library-songs", { developerToken, userToken, fetcher });
   const song = body?.data?.[0];
   if (!song?.attributes?.name) return null;
   return { artist: song.attributes.artistName ?? "unknown", track: song.attributes.name };
 }
 
-/** First item in heavy rotation: { name, artist|null, kind } or null. */
+/** First item in heavy rotation: { name, artist|null } or null. */
 export async function fetchHeavyRotation({ developerToken, userToken, fetcher = fetch }) {
   const body = await getJson("/v1/me/history/heavy-rotation?limit=1", { developerToken, userToken, fetcher });
   const item = body?.data?.[0];
@@ -88,6 +88,5 @@ export async function fetchHeavyRotation({ developerToken, userToken, fetcher = 
   return {
     name: item.attributes.name,
     artist: item.attributes.artistName ?? null,
-    kind: String(item.type ?? "").replace(/s$/, "") || "item",
   };
 }
