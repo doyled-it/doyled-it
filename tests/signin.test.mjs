@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { mkdtempSync, writeFileSync, readFileSync } from "node:fs";
+import { mkdtempSync, writeFileSync, readFileSync, chmodSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { generateKeyPairSync } from "node:crypto";
@@ -85,13 +85,13 @@ test("the page source has no secrets and no token logging", () => {
   assert.doesNotMatch(html, /localStorage|sessionStorage/);
 });
 
-test("an unreadable key file logs the error code, not the file path", async () => {
-  const dir = mkdtempSync(path.join(tmpdir(), "signin-"));
-  // A directory where a file is expected gives EISDIR.
-  await withServer({ APPLE_MUSIC_KEY_ID: "K", APPLE_MUSIC_TEAM_ID: "T", APPLE_MUSIC_KEY_PATH: dir }, async (port, logs) => {
+test("an unreadable key file logs the error code, not the file path", { skip: process.getuid?.() === 0 }, async () => {
+  const file = keyFile();
+  chmodSync(file, 0o000); // EACCES messages contain the path, so this proves the redaction
+  await withServer({ APPLE_MUSIC_KEY_ID: "K", APPLE_MUSIC_TEAM_ID: "T", APPLE_MUSIC_KEY_PATH: file }, async (port, logs) => {
     const res = await fetch(`http://127.0.0.1:${port}/token`);
     assert.equal(res.status, 500);
-    assert.equal(logs.join("\n").includes(dir), false);
-    assert.match(logs.join("\n"), /EISDIR/);
+    assert.equal(logs.join("\n").includes(file), false);
+    assert.match(logs.join("\n"), /EACCES/);
   });
 });

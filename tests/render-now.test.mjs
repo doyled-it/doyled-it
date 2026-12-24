@@ -75,7 +75,7 @@ test("renderNowListeningSvg empty state", () => {
 });
 
 test("renderNowListeningSvg clipping never splits a surrogate pair", () => {
-  const track = "a".repeat(22) + "😀😀😀";
+  const track = "a".repeat(21) + "😀😀"; // the emoji straddles the cut at index 22
   const svg = renderNowListeningSvg({ listen: { artist: "X", track }, heavyRotation: null, now: NOW });
   assert.doesNotMatch(svg, /[\uD800-\uDBFF](?![\uDC00-\uDFFF])/, "no lone high surrogate");
   assert.doesNotMatch(svg, /(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/, "no lone low surrogate");
