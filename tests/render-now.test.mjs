@@ -28,23 +28,55 @@ test("renderNowWritingSvg empty state", () => {
   assert.match(svg, /↗ \/words/);
 });
 
-test("renderNowListeningSvg renders current listen + top artist", () => {
+test("renderNowListeningSvg renders last played track and heavy rotation", () => {
   const svg = renderNowListeningSvg({
-    listen: { artist: "Phoebe Bridgers", track: "Punisher", playedAtUts: 1730000000 },
-    topArtist: { name: "boygenius", playcount: 37 },
+    listen: { artist: "Phoebe Bridgers", track: "Punisher" },
+    heavyRotation: { name: "Saturn Returns", artist: "Boygenius" },
     now: NOW,
   });
   assert.match(svg, /▸ now listening/);
   assert.match(svg, /refreshed 2026-05-01/);
+  assert.match(svg, /last played/);
   assert.match(svg, /Phoebe Bridgers/);
   assert.match(svg, /Punisher/);
-  assert.match(svg, /boygenius/);
-  assert.match(svg, /37 plays/);
+  assert.match(svg, /heavy rotation/);
+  assert.match(svg, /Saturn Returns/);
+  assert.match(svg, /Boygenius/);
   assert.match(svg, /↗ \/music/);
+  assert.doesNotMatch(svg, /played \d+ (minute|hour|day)/, "Apple gives no play time, so no relative time");
+  assert.doesNotMatch(svg, /\u2014/, "no em dashes in card copy");
+});
+
+test("renderNowListeningSvg heavy rotation without an artist (playlist)", () => {
+  const svg = renderNowListeningSvg({
+    listen: null,
+    heavyRotation: { name: "Morning", artist: null },
+    now: NOW,
+  });
+  assert.match(svg, /Morning/);
+  assert.doesNotMatch(svg, /last played/);
+  assert.doesNotMatch(svg, /no recent listens/i);
+});
+
+test("renderNowListeningSvg escapes markup in titles", () => {
+  const svg = renderNowListeningSvg({
+    listen: { artist: "A & B", track: "<script>" },
+    heavyRotation: null,
+    now: NOW,
+  });
+  assert.match(svg, /A &amp; B/);
+  assert.match(svg, /&lt;script&gt;/);
 });
 
 test("renderNowListeningSvg empty state", () => {
-  const svg = renderNowListeningSvg({ listen: null, topArtist: null, now: NOW });
+  const svg = renderNowListeningSvg({ listen: null, heavyRotation: null, now: NOW });
   assert.match(svg, /no recent listens/i);
   assert.match(svg, /↗ \/music/);
+});
+
+test("renderNowListeningSvg clipping never splits a surrogate pair", () => {
+  const track = "a".repeat(21) + "😀😀"; // the emoji straddles the cut at index 22
+  const svg = renderNowListeningSvg({ listen: { artist: "X", track }, heavyRotation: null, now: NOW });
+  assert.doesNotMatch(svg, /[\uD800-\uDBFF](?![\uDC00-\uDFFF])/, "no lone high surrogate");
+  assert.doesNotMatch(svg, /(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/, "no lone low surrogate");
 });
