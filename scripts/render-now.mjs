@@ -52,11 +52,12 @@ export function renderNowWritingSvg({ posts, now }) {
   } else {
     let y = 58;
     for (const post of posts) {
-      const dateStr = isoDay(post.isoDate);
       bodyLines += `  <text x="20" y="${y}" font-size="13">`;
       bodyLines += `<tspan font-weight="700" fill="#1a4f8a">${escape(post.title)}</tspan>`;
-      bodyLines += `<tspan fill="#2b1d12"> · </tspan>`;
-      bodyLines += `<tspan fill="#6b5840" font-style="italic">${escape(dateStr)}</tspan>`;
+      if (post.isoDate) {
+        bodyLines += `<tspan fill="#2b1d12"> · </tspan>`;
+        bodyLines += `<tspan fill="#6b5840" font-style="italic">${escape(isoDay(post.isoDate))}</tspan>`;
+      }
       bodyLines += `</text>\n`;
       y += 22;
     }

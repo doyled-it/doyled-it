@@ -40,6 +40,8 @@ function headers(token, accept) {
   return h;
 }
 
+const time = (post) => (post.isoDate ? Date.parse(post.isoDate) : -Infinity); // undated sort last
+
 /** Published posts, newest first: [{ title, link, isoDate }]. Throws when GitHub cannot be read. */
 export async function fetchPosts({ fetcher = fetch, token } = {}) {
   const listRes = await fetcher(API, { headers: headers(token, "application/vnd.github+json") });
@@ -52,13 +54,15 @@ export async function fetchPosts({ fetcher = fetch, token } = {}) {
     });
     if (!res.ok) throw new Error(`github posts ${slug}: ${res.status}`);
     const fm = parseFrontMatter(await res.text());
-    if (!fm?.published || !fm.title || Number.isNaN(Date.parse(fm.date))) return null;
-    return { title: fm.title, link: `${SITE}/${slug}/`, isoDate: fm.date };
+    // The site publishes on `published: true` alone, so a missing title or date must not hide a post.
+    if (!fm?.published) return null;
+    const dated = !Number.isNaN(Date.parse(fm.date));
+    return { title: fm.title || slug, link: `${SITE}/${slug}/`, isoDate: dated ? fm.date : null };
   }));
 
   return posts
     .filter(Boolean)
-    .sort((a, b) => Date.parse(b.isoDate) - Date.parse(a.isoDate) || b.link.localeCompare(a.link));
+    .sort((a, b) => time(b) - time(a) || b.link.localeCompare(a.link));
 }
 
 export function latestPosts(posts, n) {

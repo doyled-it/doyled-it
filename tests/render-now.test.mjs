@@ -22,13 +22,19 @@ test("renderNowWritingSvg renders posts with title and date", () => {
   assert.match(svg, /↗ \/words/, "footer link hint");
 });
 
+test("renderNowWritingSvg shows a post with no date without throwing", () => {
+  const svg = renderNowWritingSvg({ posts: [{ title: "Undated", link: "https://doyled-it.com/words/undated/", isoDate: null }], now: NOW });
+  assert.match(svg, /Undated/);
+  assert.doesNotMatch(svg, /Invalid|NaN|1970/);
+});
+
 test("renderNowWritingSvg empty state", () => {
   const svg = renderNowWritingSvg({ posts: [], now: NOW });
   assert.match(svg, /no posts yet/i);
   assert.match(svg, /↗ \/words/);
 });
 
-test("renderNowListeningSvg renders last played track and heavy rotation", () => {
+test("renderNowListeningSvg renders last played track and most played artist", () => {
   const svg = renderNowListeningSvg({
     listen: { artist: "Phoebe Bridgers", track: "Punisher" },
     topArtist: { name: "Boygenius", plays: 9, of: 30 },

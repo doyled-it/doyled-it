@@ -35,6 +35,7 @@ const POSTS = {
   "older-post": md("title: Older\ndate: 2026-03-30\npublished: true"),
   "a-draft": md("title: Draft\ndate: 2027-01-01\npublished: false"),
   "no-date": md("title: Nodate\npublished: true"),
+  "no-title": md("date: 2026-05-05\npublished: true"),
 };
 
 function gh(overrides = {}, calls = []) {
@@ -56,12 +57,14 @@ function gh(overrides = {}, calls = []) {
   };
 }
 
-test("fetchPosts lists post folders and returns published, dated posts newest first with site URLs", async () => {
+test("fetchPosts returns every published post newest first, undated last, titled by slug when untitled", async () => {
   const calls = [];
   const posts = await fetchPosts({ fetcher: gh({}, calls), token: "TOK" });
   assert.deepEqual(posts, [
     { title: "About this blog", link: "https://doyled-it.com/words/about-this-blog/", isoDate: "2026-12-24" },
+    { title: "no-title", link: "https://doyled-it.com/words/no-title/", isoDate: "2026-05-05" },
     { title: "Older", link: "https://doyled-it.com/words/older-post/", isoDate: "2026-03-30" },
+    { title: "Nodate", link: "https://doyled-it.com/words/no-date/", isoDate: null },
   ]);
   assert.equal(calls.some((c) => c.url.includes("words.11tydata.js")), false, "files are not fetched");
   assert.equal(calls[0].init.headers.Authorization, "Bearer TOK");
