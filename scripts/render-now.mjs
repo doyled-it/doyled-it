@@ -52,11 +52,12 @@ export function renderNowWritingSvg({ posts, now }) {
   } else {
     let y = 58;
     for (const post of posts) {
-      const dateStr = isoDay(post.isoDate);
       bodyLines += `  <text x="20" y="${y}" font-size="13">`;
       bodyLines += `<tspan font-weight="700" fill="#1a4f8a">${escape(post.title)}</tspan>`;
-      bodyLines += `<tspan fill="#2b1d12"> · </tspan>`;
-      bodyLines += `<tspan fill="#6b5840" font-style="italic">${escape(dateStr)}</tspan>`;
+      if (post.isoDate) {
+        bodyLines += `<tspan fill="#2b1d12"> · </tspan>`;
+        bodyLines += `<tspan fill="#6b5840" font-style="italic">${escape(isoDay(post.isoDate))}</tspan>`;
+      }
       bodyLines += `</text>\n`;
       y += 22;
     }
@@ -81,18 +82,18 @@ function clip(text, max) {
  *
  * Arguments:
  *   listen: Last played song { artist, track } or null. Apple Music gives no play time.
- *   heavyRotation: First item in heavy rotation { name, artist|null } or null.
+ *   topArtist: Most played artist in the recent tracks { name, plays, of } or null.
  *   now: Date representing the current moment.
  *
  * Returns:
  *   Complete SVG string (no XML prolog).
  */
-export function renderNowListeningSvg({ listen, heavyRotation, now }) {
+export function renderNowListeningSvg({ listen, topArtist, now }) {
   const refreshDate = isoDay(now);
 
   let bodyLines = "";
 
-  if (!listen && !heavyRotation) {
+  if (!listen && !topArtist) {
     bodyLines = `  <text x="20" y="62" font-size="13" fill="#6b5840" font-style="italic">(no recent listens)</text>`;
   } else {
     if (listen) {
@@ -104,13 +105,11 @@ export function renderNowListeningSvg({ listen, heavyRotation, now }) {
       bodyLines += `</text>\n`;
     }
 
-    if (heavyRotation) {
-      bodyLines += `  <text x="20" y="98" font-size="10" fill="#6b5840" font-style="italic" letter-spacing="1">heavy rotation</text>\n`;
+    if (topArtist) {
+      bodyLines += `  <text x="20" y="98" font-size="10" fill="#6b5840" font-style="italic" letter-spacing="1">most played lately</text>\n`;
       bodyLines += `  <text x="20" y="116" font-size="13">`;
-      bodyLines += `<tspan font-weight="700" fill="#2b1d12">${escape(clip(heavyRotation.name, 24))}</tspan>`;
-      if (heavyRotation.artist) {
-        bodyLines += `<tspan fill="#6b5840"> · ${escape(clip(heavyRotation.artist, 18))}</tspan>`;
-      }
+      bodyLines += `<tspan font-weight="700" fill="#2b1d12">${escape(clip(topArtist.name, 24))}</tspan>`;
+      bodyLines += `<tspan fill="#6b5840"> · ${escape(topArtist.plays)} of last ${escape(topArtist.of)} plays</tspan>`;
       bodyLines += `</text>\n`;
     }
   }

@@ -1,16 +1,18 @@
 import { readFileSync, writeFileSync, mkdirSync, existsSync } from "node:fs";
 import path from "node:path";
 
-import { fetchFeed, latestPosts } from "./feed.mjs";
+import { fetchPosts, latestPosts } from "./posts.mjs";
 import {
   mintDeveloperToken,
-  fetchRecentTrack,
-  fetchHeavyRotation,
+  fetchRecentTracks,
+  summarizeRecent,
   AppleMusicAuthError,
+  SIGN_IN_HINT,
 } from "./apple-music.mjs";
 import { renderNowWritingSvg, renderNowListeningSvg } from "./render-now.mjs";
 
-export const FEED_URL = "https://doyled-it.com/feed.xml";
+// Fewer recent plays than this say nothing about a favourite, so the card omits the line.
+const MIN_PLAYS_FOR_TOP_ARTIST = 5;
 
 const REQUIRED_ENV = [
   "APPLE_MUSIC_KEY_ID",
@@ -61,11 +63,10 @@ export async function refresh({ env, fetcher = fetch, now = new Date(), rootDir,
   const dataPath = path.join(rootDir, "data", "now.json");
 
   const settled = await Promise.allSettled([
-    fetchFeed(FEED_URL, { fetcher }),
-    fetchRecentTrack({ developerToken, userToken, fetcher }),
-    fetchHeavyRotation({ developerToken, userToken, fetcher }),
+    fetchPosts({ fetcher, token: env.GITHUB_TOKEN }),
+    fetchRecentTracks({ developerToken, userToken, fetcher }),
   ]);
-  const [feedResult, recentResult, heavyResult] = settled;
+  const [postsResult, recentResult] = settled;
 
   if (settled.every((s) => s.status === "rejected")) {
     log.error(`error: all data sources failed: ${settled.map((s) => s.reason?.message).join("; ")}`);
@@ -74,38 +75,39 @@ export async function refresh({ env, fetcher = fetch, now = new Date(), rootDir,
 
   // Any failed source turns the run red, so a card that stops updating is never silent.
   let exitCode = 0;
-  const labels = [["feed", feedResult], ["apple music recent", recentResult], ["apple music heavy rotation", heavyResult]];
-  const authError = [recentResult, heavyResult].find((r) => r.status === "rejected" && r.reason instanceof AppleMusicAuthError);
-  if (authError) log.error(`error: ${authError.reason.message}`);
-  for (const [label, r] of labels) {
+  const appleResults = [recentResult];
+  // One endpoint can answer 401 for its own reasons while the others work, so the
+  // token-expired hint is only printed when every Apple call was rejected.
+  const allAppleRejected = appleResults.every((r) => r.status === "rejected" && r.reason instanceof AppleMusicAuthError);
+  for (const [label, r] of [["github posts", postsResult], ["apple music recent tracks", recentResult]]) {
     if (r.status !== "rejected") continue;
     exitCode = 1;
-    if (!(r.reason instanceof AppleMusicAuthError)) {
-      log.error(`error: ${label} failed: ${r.reason?.message}`);
-    }
+    log.error(`error: ${label} failed: ${r.reason?.message}`);
   }
+  if (allAppleRejected) log.error(`error: ${SIGN_IN_HINT}`);
 
   const previous = readJson(dataPath) ?? {};
   mkdirSync(path.dirname(dataPath), { recursive: true });
 
   // A failed source keeps its previous value instead of showing a false empty state.
   let posts = previous.posts ?? [];
-  if (feedResult.status === "fulfilled") {
-    posts = latestPosts(feedResult.value, 2);
+  if (postsResult.status === "fulfilled") {
+    posts = latestPosts(postsResult.value, 2);
     writeFileSync(writingPath, renderNowWritingSvg({ posts, now }) + "\n", "utf8");
   }
 
   let listen = previous.listen ?? null;
-  let heavyRotation = previous.heavyRotation ?? null;
-  if (recentResult.status === "fulfilled") listen = recentResult.value;
-  if (heavyResult.status === "fulfilled") heavyRotation = heavyResult.value;
-  if (recentResult.status === "fulfilled" || heavyResult.status === "fulfilled") {
-    writeFileSync(listeningPath, renderNowListeningSvg({ listen, heavyRotation, now }) + "\n", "utf8");
+  let topArtist = previous.topArtist ?? null;
+  if (recentResult.status === "fulfilled") {
+    const summary = summarizeRecent(recentResult.value);
+    listen = summary.listen;
+    topArtist = summary.topArtist && summary.topArtist.of >= MIN_PLAYS_FOR_TOP_ARTIST ? summary.topArtist : null;
+    writeFileSync(listeningPath, renderNowListeningSvg({ listen, topArtist, now }) + "\n", "utf8");
   }
 
   writeFileSync(
     dataPath,
-    JSON.stringify({ posts, listen, heavyRotation, updatedAt: now.toISOString() }, null, 2) + "\n",
+    JSON.stringify({ posts, listen, topArtist, updatedAt: now.toISOString() }, null, 2) + "\n",
     "utf8",
   );
 

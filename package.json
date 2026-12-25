@@ -4,14 +4,13 @@
   "description": "GitHub profile README for doyled-it.",
   "type": "module",
   "private": true,
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "update-now": "node scripts/update-now.mjs",
     "build:cards": "node scripts/build-cards.mjs",
     "apple-music-signin": "node tools/apple-music-signin/server.mjs",
     "test": "node --test 'tests/**/*.test.mjs'"
-  },
-  "dependencies": {
-    "rss-parser": "^3.13.0"
   }
 }

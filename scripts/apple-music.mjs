@@ -4,15 +4,19 @@ const API = "https://api.music.apple.com";
 const MAX_LIFETIME_SEC = 15_777_000; // Apple's limit: six months.
 const DEFAULT_LIFETIME_SEC = 600;
 
-/** Thrown when Apple rejects the credentials (HTTP 401 or 403). */
+export const SIGN_IN_HINT =
+  "The Music User Token has most likely expired: sign in again with `npm run apple-music-signin` " +
+  "and update the APPLE_MUSIC_USER_TOKEN secret. " +
+  "If the token is new, check APPLE_MUSIC_KEY_ID, APPLE_MUSIC_TEAM_ID and APPLE_MUSIC_PRIVATE_KEY.";
+
+/**
+ * Thrown when Apple rejects the credentials (HTTP 401 or 403). The message is neutral:
+ * one endpoint can answer 401 for its own reasons while others work, so the caller adds
+ * SIGN_IN_HINT only when every Apple call was rejected.
+ */
 export class AppleMusicAuthError extends Error {
   constructor(status, endpoint) {
-    super(
-      `Apple Music rejected the request to ${endpoint} (HTTP ${status}). ` +
-      "The Music User Token has most likely expired: sign in again with " +
-      "`npm run apple-music-signin` and update the APPLE_MUSIC_USER_TOKEN secret. " +
-      "If the token is new, check APPLE_MUSIC_KEY_ID, APPLE_MUSIC_TEAM_ID and APPLE_MUSIC_PRIVATE_KEY.",
-    );
+    super(`Apple Music rejected the request to ${endpoint} (HTTP ${status}).`);
     this.name = "AppleMusicAuthError";
     this.status = status;
   }
@@ -72,21 +76,30 @@ async function getJson(path, { developerToken, userToken, fetcher }) {
   return res.json();
 }
 
-/** Newest played song: { artist, track } or null. Apple does not return a play time. */
-export async function fetchRecentTrack({ developerToken, userToken, fetcher = fetch }) {
-  const body = await getJson("/v1/me/recent/played/tracks?limit=1&types=songs,library-songs", { developerToken, userToken, fetcher });
-  const song = body?.data?.[0];
-  if (!song?.attributes?.name) return null;
-  return { artist: song.attributes.artistName ?? "unknown", track: song.attributes.name };
+/** Last played songs, newest first: [{ artist, track }]. Apple does not return play times. */
+export async function fetchRecentTracks({ developerToken, userToken, fetcher = fetch }) {
+  const body = await getJson("/v1/me/recent/played/tracks?limit=30&types=songs,library-songs", { developerToken, userToken, fetcher });
+  return (body?.data ?? [])
+    .filter((song) => song?.attributes?.name)
+    .map((song) => ({ artist: song.attributes.artistName ?? "unknown", track: song.attributes.name }));
 }
 
-/** First item in heavy rotation: { name, artist|null } or null. */
-export async function fetchHeavyRotation({ developerToken, userToken, fetcher = fetch }) {
-  const body = await getJson("/v1/me/history/heavy-rotation?limit=1", { developerToken, userToken, fetcher });
-  const item = body?.data?.[0];
-  if (!item?.attributes?.name) return null;
-  return {
-    name: item.attributes.name,
-    artist: item.attributes.artistName ?? null,
-  };
+/**
+ * Newest track plus the most played artist among the tracks given.
+ * Ties go to the artist played most recently. Artists group case-insensitively.
+ */
+export function summarizeRecent(tracks) {
+  if (tracks.length === 0) return { listen: null, topArtist: null };
+  const counts = new Map();
+  for (const t of tracks) {
+    const key = t.artist.toLowerCase();
+    const entry = counts.get(key) ?? { name: t.artist, plays: 0 };
+    entry.plays += 1;
+    counts.set(key, entry);
+  }
+  let top = null;
+  for (const entry of counts.values()) {
+    if (!top || entry.plays > top.plays) top = entry; // Map keeps insertion order: newest first wins ties
+  }
+  return { listen: tracks[0], topArtist: { name: top.name, plays: top.plays, of: tracks.length } };
 }
