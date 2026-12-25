@@ -30,6 +30,7 @@ jobs:
           APPLE_MUSIC_TEAM_ID:     ${{ secrets.APPLE_MUSIC_TEAM_ID }}
           APPLE_MUSIC_PRIVATE_KEY: ${{ secrets.APPLE_MUSIC_PRIVATE_KEY }}
           APPLE_MUSIC_USER_TOKEN:  ${{ secrets.APPLE_MUSIC_USER_TOKEN }}
+          GITHUB_TOKEN:            ${{ secrets.GITHUB_TOKEN }}
         run: node scripts/update-now.mjs
 
       # Runs even when the refresh step failed, so the cards that did refresh

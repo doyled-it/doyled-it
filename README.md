@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="https://doyled-it.com/words"><img src="assets/now-writing.svg" alt="now writing — latest posts (refreshed daily)"></a>
-  <a href="https://doyled-it.com/music"><img src="assets/now-listening.svg" alt="now listening: last played and heavy rotation (refreshed daily)"></a>
+  <a href="https://doyled-it.com/music"><img src="assets/now-listening.svg" alt="now listening: last played and most played lately (refreshed daily)"></a>
 </p>
 
 ### ▸ elsewhere
