@@ -1,9 +1,19 @@
 {
-  "posts": [],
+  "posts": [
+    {
+      "title": "About this blog",
+      "link": "https://doyled-it.com/words/about-this-blog/",
+      "isoDate": "2026-12-24"
+    }
+  ],
   "listen": {
     "artist": "System Of A Down",
     "track": "Kill Rock 'n Roll"
   },
-  "heavyRotation": null,
-  "updatedAt": "2026-12-24T23:56:18.126Z"
+  "topArtist": {
+    "name": "System Of A Down",
+    "plays": 19,
+    "of": 30
+  },
+  "updatedAt": "2026-12-25T00:08:22.225Z"
 }
