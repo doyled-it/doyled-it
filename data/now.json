@@ -7,13 +7,13 @@
     }
   ],
   "listen": {
-    "artist": "Louis Armstrong",
-    "track": "What a Wonderful World"
+    "artist": "Alvin & The Chipmunks",
+    "track": "White Christmas"
   },
   "topArtist": {
-    "name": "Elvis Presley",
-    "plays": 3,
+    "name": "Alvin & The Chipmunks",
+    "plays": 4,
     "of": 30
   },
-  "updatedAt": "2026-12-25T13:04:48.967Z"
+  "updatedAt": "2026-12-26T13:04:03.283Z"
 }
